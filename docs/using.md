@@ -15,7 +15,7 @@ Any number per day:
 - **Wetting incidents:** time, marked as when it *happened*, approximately when it was *noticed*, or **don't know when** (no time at all: better than a guess, which would look like a real pattern in the timing charts); where; how she responded to changing (compliant / noncompliant / not observed / other; the charts call these "changed without a fight", "resisted changing" and "not seen"); details.
 - **Medication doses:** time and one or more medications taken together. The dose lives in the medication's name ("Methylphenidate 10mg"), so a dose change is a new medication, not a rename. A dose can be logged as **skipped**; a day with nothing logged means missing data, not a skipped dose. "Same as previous day" copies yesterday's doses, marked unconfirmed ("~8:30 AM") until someone confirms or edits the time. Medications no longer used can be hidden without losing their history.
 
-**Came home wet from school:** the usual school case is finding out at pickup (wet clothes in a bag, backup clothes on). The button above the wetting form fills in school, time unknown and "not observed"; add anything the teacher said, then tap Add. One bag counts as one incident unless you know there were more.
+**Wetting incident at school:** the usual school case is finding out at pickup (wet clothes in a bag, backup clothes on). The button above the wetting form fills in school, time unknown and "not observed"; add anything the teacher said, then tap Add. One bag counts as one incident unless you know there were more.
 
 **Which day you're saving to:** when the Daily Context date isn't today (after filling in an earlier day, or in a tab left open overnight), the add buttons say so: "Add to Sun Nov 15".
 
