@@ -475,6 +475,8 @@
   .read-only-note { display: none; }
   body.read-only .read-only-note { display: block; }
 
+  .wetting-quickfill { margin: 4px 0 10px; }
+  #wettingTimeInput:disabled { opacity: 0.4; }
   .app-footer {
     margin-top: 48px; padding-top: 14px; border-top: 1px solid var(--line);
     text-align: center; font-size: 0.8rem;
@@ -698,6 +700,8 @@
     <div class="wetting-section">
       <div class="wetting-section-label">Wetting incidents for this date</div>
       <div class="wetting-list" id="wettingList"></div>
+      <button type="button" class="chip wetting-quickfill" id="wettingSchoolBtn"
+        title="Fills in school, time unknown, not observed. Check it, then add.">Came home wet from school</button>
       <div class="row wetting-add-row">
         <div class="field">
           <label for="wettingTimeInput">Time</label>
@@ -706,6 +710,7 @@
             <option value="">Happened or noticed?</option>
             <option value="happened">When it happened</option>
             <option value="noticed">When noticed (approx.)</option>
+            <option value="unknown">Don't know when</option>
           </select>
         </div>
         <div class="field">
@@ -1287,8 +1292,34 @@ async function loadDailyLogs() {
 // sleep fields above -- each incident is its own row) ----
 const wettingTimeInput = document.getElementById('wettingTimeInput');
 const wettingTimeKind = document.getElementById('wettingTimeKind');
+// "Don't know when" means no time at all: a placeholder time (the usual
+// school time, a guess) would show up as a real pattern in timing analysis.
+function syncWettingTimeKind() {
+  const unknown = wettingTimeKind.value === 'unknown';
+  if (unknown) wettingTimeInput.value = '';
+  wettingTimeInput.disabled = unknown;
+}
+wettingTimeKind.addEventListener('change', syncWettingTimeKind);
+// The usual school case: she comes home in her backup clothes with the wet
+// ones in a bag. Fills the form; it still needs "Add" so the date gets a look.
+document.getElementById('wettingSchoolBtn').addEventListener('click', () => {
+  wettingTimeKind.value = 'unknown';
+  syncWettingTimeKind();
+  wettingSettingSelect.value = 'school';
+  wettingResponseSelect.value = 'not observed';
+  wettingStatus.textContent = 'Filled in. Add any details (what the teacher said, what was changed), then tap Add.';
+  wettingStatus.classList.remove('error');
+  wettingNotesInput.focus();
+});
 // "~1:00 PM" when the recorded time is only when it was noticed.
 function fillWettingTime(el, w) {
+  if (!w.incident_time) {
+    // Blank time = nobody knows when (e.g. found out at school pickup).
+    el.textContent = 'unknown';
+    el.classList.add('time-unconfirmed');
+    el.title = 'Nobody knows when this happened';
+    return;
+  }
   el.textContent = (w.time_approximate ? '~' : '') + fmtTime(w.incident_time);
   if (w.time_approximate) {
     el.classList.add('time-unconfirmed');
@@ -1342,7 +1373,9 @@ function startEditWetting(w) {
   }
 
   wettingTimeInput.value = w.incident_time ? w.incident_time.slice(0, 5) : '';
-  wettingTimeKind.value = w.time_approximate === true ? 'noticed' : (w.time_approximate === false ? 'happened' : '');
+  wettingTimeKind.value = !w.incident_time ? 'unknown'
+    : (w.time_approximate === true ? 'noticed' : (w.time_approximate === false ? 'happened' : ''));
+  syncWettingTimeKind();
   wettingSettingSelect.value = w.setting || '';
   wettingResponseSelect.value = w.response || '';
   wettingNotesInput.value = w.notes || '';
@@ -1365,6 +1398,7 @@ cancelWettingEditBtn.addEventListener('click', () => {
   endEditWetting();
   wettingTimeInput.value = '';
   wettingTimeKind.value = '';
+  syncWettingTimeKind();
   wettingSettingSelect.value = '';
   wettingResponseSelect.value = '';
   wettingNotesInput.value = '';
@@ -1454,6 +1488,7 @@ addWettingBtn.addEventListener('click', async () => {
     return;
   }
 
+  if (wettingTimeKind.value === 'unknown') wettingTimeInput.value = '';
   if (wettingTimeInput.value && !wettingTimeKind.value) {
     wettingStatus.textContent = 'Say whether that time is when it happened or when it was noticed.';
     wettingStatus.classList.add('error');
@@ -1483,6 +1518,7 @@ addWettingBtn.addEventListener('click', async () => {
 
     wettingTimeInput.value = '';
     wettingTimeKind.value = '';
+    syncWettingTimeKind();
     wettingSettingSelect.value = '';
     wettingResponseSelect.value = '';
     wettingNotesInput.value = '';
@@ -3735,7 +3771,7 @@ function sleepText(s, d) {
 const WET_RESPONSE = { compliant: 'changed without a fight', noncompliant: 'resisted changing',
                       'not observed': 'not seen', other: 'other' };
 function wettingText(w) {
-  const t = w.time ? fmtClockMin(+w.time.slice(0, 2) * 60 + +w.time.slice(3, 5)) : 'time not logged';
+  const t = w.time ? fmtClockMin(+w.time.slice(0, 2) * 60 + +w.time.slice(3, 5)) : 'time unknown';
   const basis = !w.time ? '' : w.basis_assumed ? ' (happened or noticed: not recorded)' : w.basis === 'noticed' ? ' (when noticed)' : '';
   return [t + basis, w.setting, WET_RESPONSE[w.response] || w.response].filter(Boolean).join(' · ');
 }

@@ -225,11 +225,16 @@ class _Builder:
                  "nobody saw. Later uses of 'other' are left alone.", rule.sum())
 
         ta = w["time_approximate"].str.lower()
-        w["time_basis"] = np.select([ta == "true", ta == "false"], ["noticed", "happened"], "noticed")
-        w["time_basis_assumed"] = ~ta.isin(["true", "false"])
+        has_time = w["incident_time"].fillna("").str.strip() != ""
+        # No time at all = nobody knows when (e.g. found out at school pickup).
+        # It's "unknown", not an assumed basis, and stays out of all timing.
+        w["time_basis"] = np.select([~has_time, ta == "true", ta == "false"],
+                                    ["unknown", "noticed", "happened"], "noticed")
+        w["time_basis_assumed"] = has_time & ~ta.isin(["true", "false"])
         self.rec("W02", "Unknown time basis -> 'noticed'",
-                 "If we don't know whether the time is when it happened or when it was noticed, assume "
-                 "noticed: the event happened at or before that time. Biases timing later, never earlier.",
+                 "If a time is recorded but not whether it's when it happened or when it was noticed, assume "
+                 "noticed: the event happened at or before that time. Biases timing later, never earlier. "
+                 "Incidents with no time are basis 'unknown' and left out of timing.",
                  w["time_basis_assumed"].sum())
 
         w["time_min"] = _clock_min(w["incident_time"])

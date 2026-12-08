@@ -35,3 +35,5 @@ The non-obvious calls, and why. Newest last.
 **Free hosting, on purpose.** Render and Neon free tiers: Neon because its free Postgres doesn't expire. The cost is a slow first load after idle.
 
 **Logins are remembered for 30 days** (2026-12). The browser's own login prompt forgets the password whenever a phone closes the browser, so people had to log in every time. After a typed login, the server sets a signed cookie naming the login and its expiry. It's keyed to that login's password, so changing the password signs everyone out; there's no session table to manage. The trade-off: an unlocked phone opens the app without the password. A typed login always wins over the cookie, so switching logins works, and there's a log-out link at the bottom of the page.
+
+**An unknown time stays blank** (2026-12). School wettings are usually found out at pickup, and the time box used to get a placeholder (the usual school time, or a guess). Those would show up as a real clock-time pattern. "Don't know when" saves no time; those incidents still count per day and per week, but stay out of anything about time of day.

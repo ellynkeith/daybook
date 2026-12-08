@@ -119,7 +119,7 @@ def phase_line(result: Result, partial_day: str | None = None, include_excluded:
         for w in W.itertuples(index=False):
             wet_by_day.setdefault(w.entry_date, []).append({
                 "time": w.incident_time[:5] or None,
-                "basis": w.time_basis,                    # "happened" or "noticed"
+                "basis": w.time_basis,                    # "happened", "noticed" or "unknown" (no time)
                 "basis_assumed": bool(w.time_basis_assumed),
                 "response": w.response or None,
                 "setting": w.setting or None,

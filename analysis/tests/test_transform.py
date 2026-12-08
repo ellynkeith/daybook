@@ -40,6 +40,8 @@ def raw():
             ["1", "2026-01-05", "15:00:00", "", "school", "other", "", "2026-01-05 21:00:00+00:00"],
             ["2", "2026-01-06", "19:00:00", "false", "home", "other", "", "2026-01-07 01:00:00+00:00"],
             ["3", "2026-01-07", "15:30:00", "true", "home", "other", "", "2026-02-01 01:00:00+00:00"],
+            # found out at school pickup: no time at all
+            ["4", "2026-01-07", "", "", "school", "not observed", "", "2026-02-01 01:00:00+00:00"],
         ], W_COLS),
         "context_events": df([
             ["1", "2026-01-06", "2026-01-07", "school break/day off", "", "2026-01-05 00:00:00+00:00"],
@@ -92,8 +94,10 @@ class TransformTests(unittest.TestCase):
 
     def test_wetting_time_basis(self):
         w = self.t["wetting"].set_index("id")
-        self.assertEqual(list(w["time_basis"]), ["noticed", "happened", "noticed"])
-        self.assertEqual(list(w["time_basis_assumed"]), [True, False, False])
+        self.assertEqual(list(w["time_basis"]), ["noticed", "happened", "noticed", "unknown"])
+        self.assertEqual(list(w["time_basis_assumed"]), [True, False, False, False])
+        self.assertTrue(pd.isna(w.loc["4", "time_min"]))
+        self.assertIsNone(w.loc["4", "time_block"])
 
     def test_rating_imputation_flagged(self):
         self.assertEqual(self.days.loc["2026-01-06", "rating_filled"], 4.0)
