@@ -267,13 +267,27 @@ class WettingWeeksTests(unittest.TestCase):
         self.assertEqual([w["start"] for w in weeks], ["2026-02-23", "2026-03-02", "2026-03-09"])
         sun, wk, last = weeks
         self.assertEqual((sun["days"], sun["resisted"], sun["total"]), (1, 1, 1))   # clipped to the one day shown
-        self.assertEqual((wk["resisted"], wk["no_fight"], wk["other"], wk["total"]), (0, 1, 1, 2))
+        self.assertEqual((wk["resisted"], wk["no_fight"], wk["school_unseen"], wk["other"], wk["total"]),
+                         (0, 1, 1, 0, 2))   # id 3: not seen, at school
+        self.assertEqual(wk["at_school"], 1)
         self.assertEqual((wk["days"], wk["logged_days"]), (7, 6))                    # 03-05: nothing logged
         self.assertFalse(wk["complete"])
         self.assertEqual(wk["per_logged_day"], round(2 / 6, 2))
         self.assertEqual(last["total"], 1)        # id 5 excluded (W03)
         self.assertTrue(last["partial"])          # today is in it
         self.assertEqual(last["logged_days"], 1)  # today doesn't count yet
+
+    def test_school_only_splits_the_unseen(self):
+        r = raw(["3"] * 7)  # 03-01 (Sun) .. 03-07
+        r["wetting_incidents"] = df([
+            ["1", "2026-03-03", "", "", "school", "not observed", "", "2026-03-03 21:00:00+00:00"],
+            ["2", "2026-03-03", "", "", "school", "compliant", "", "2026-03-03 21:00:00+00:00"],
+            ["3", "2026-03-04", "", "", "school", "other", "", "2026-03-04 21:00:00+00:00"],
+            ["4", "2026-03-04", "18:00:00", "true", "home", "not observed", "", "2026-03-04 23:00:00+00:00"]], W_COLS)
+        wk = phase_line(build(r, Overrides(), Params(through="2026-03-07")))["wetting_weeks"][1]
+        self.assertEqual((wk["resisted"], wk["no_fight"], wk["school_unseen"], wk["other"], wk["total"]),
+                         (0, 1, 2, 1, 4))
+        self.assertEqual(wk["at_school"], 3)
 
     def test_left_out_days_are_not_logged_days(self):
         r = raw(["3"] * 7 + ["3"] * 7)  # 03-01 (Sun) .. 03-14

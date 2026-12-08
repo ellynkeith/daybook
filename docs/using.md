@@ -42,8 +42,8 @@ One timeline, recomputed every time the tab opens. Tap or hover over a day (or u
 
 - **Day rating:** dots for each day's rating (hollow = "good day" only, counted as 4) and the **7-day average** (teal; the gray line leaves out good-day-only days). The average covers 3 days either side and needs 4 of those 7 rated, so the most recent days fill in later. Shaded bands are context events; triangles are medication changes worked out from the dose log.
 - **Behavior:** entries per day, darker for higher intensity. A short mark on the baseline means the day was rated with nothing logged: a **real zero**, not a forgotten day.
-- **Wetting:** one dot per incident, filled by how changing went.
-- **Wetting by week:** Monday–Sunday totals, split the same way. **Faded** weeks weren't fully logged, so a gap never reads as a dry week.
+- **Wetting:** one dot per incident, filled by how changing went; **squares** happened at school.
+- **Wetting by week:** Monday–Sunday totals, split the same way, with "not seen" at school as its own **dotted** band. At school, "not seen" almost always means found out at pickup, so a heavy school week (or a school break) shows up as more (or less) dotted, not as a change in how she handles being changed. **Faded** weeks weren't fully logged, so a gap never reads as a dry week.
 - **Sleep:** the night *before* each day (bedtime → fell asleep → woke up), so a rough night sits under the day that followed. A warning color marks a suspiciously long time to fall asleep.
 - **Left-out days** show as a hatched gap rather than being joined across; "Show left-out days" brings them back.
 - **Sleep vs next-day rating: N of ~60 days.** Days with both a real rating and the night before's sleep, counted within the current medication regimen. Around 60 is when comparing sleep with the next day starts to be worth trying. Until then, treat any pattern you spot as a hunch.

@@ -950,11 +950,11 @@
       <div class="chart" id="entriesChart" tabindex="0" role="img" aria-label="Behavior entries per day. Arrow keys step through days."></div>
       </div>
       <div class="chart-panel" data-panel="wetting">
-      <div class="chart-label">Wetting incidents, one dot each: <span class="nw"><svg width="9" height="9"><circle cx="4.5" cy="4.5" r="4" fill="var(--chart-wet)"/></svg>resisted changing</span> <span class="nw"><svg width="9" height="9"><circle cx="4.5" cy="4.5" r="3.5" fill="var(--chart-wet)" fill-opacity="0.35" stroke="var(--chart-wet)" stroke-width="1"/></svg>changed without a fight</span> <span class="nw"><svg width="9" height="9"><circle cx="4.5" cy="4.5" r="3.4" fill="var(--paper)" stroke="var(--chart-wet)" stroke-width="1.5"/></svg>not seen / other</span></div>
+      <div class="chart-label">Wetting incidents, one dot each: <span class="nw"><svg width="9" height="9"><circle cx="4.5" cy="4.5" r="4" fill="var(--chart-wet)"/></svg>resisted changing</span> <span class="nw"><svg width="9" height="9"><circle cx="4.5" cy="4.5" r="3.5" fill="var(--chart-wet)" fill-opacity="0.35" stroke="var(--chart-wet)" stroke-width="1"/></svg>changed without a fight</span> <span class="nw"><svg width="9" height="9"><circle cx="4.5" cy="4.5" r="3.4" fill="var(--paper)" stroke="var(--chart-wet)" stroke-width="1.5"/></svg>not seen / other</span> <span class="nw"><svg width="9" height="9"><rect x="1" y="1" width="7" height="7" fill="var(--paper)" stroke="var(--chart-wet)" stroke-width="1.5"/></svg>square = at school</span></div>
       <div class="chart" id="wettingChart" tabindex="0" role="img" aria-label="Wetting incidents per day. Arrow keys step through days."></div>
       </div>
       <div class="chart-panel" data-panel="wettingWeek">
-      <div class="chart-label">Wetting incidents per week (Mon–Sun), same shading as above. Faded = not every day that week was logged.</div>
+      <div class="chart-label">Wetting incidents per week (Mon–Sun), same shading as above, with not-seen incidents at school <span class="nw"><svg width="10" height="10"><defs><pattern id="legendWetDots" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="var(--paper)"/><circle cx="2" cy="2" r="0.9" fill="var(--chart-wet)"/></pattern></defs><rect x="0.5" y="0.5" width="9" height="9" fill="url(#legendWetDots)" stroke="var(--chart-wet)"/></svg>dotted</span> (usually found out at pickup). Faded = not every day that week was logged.</div>
       <div class="chart" id="wettingWeekChart" tabindex="0" role="img" aria-label="Wetting incidents per week. Arrow keys step through days."></div>
       </div>
       <div class="chart-panel" data-panel="sleep">
@@ -3575,15 +3575,21 @@ function renderInsights() {
     drawLeftOut(svg4, top4, rowH * maxW, false);
     svgEl('line', { x1: left, x2: W - right, y1: top4 + rowH * maxW, y2: top4 + rowH * maxW, stroke: 'var(--chart-grid)', 'stroke-width': 1 }, svg4);
     const r4 = Math.max(3, Math.min(4.5, step / 2 - 0.5));
+    // Fill = how changing went; shape = where: square at school (mostly
+    // found out at pickup), circle anywhere else.
+    const mark = (cx, cy, r, attrs, school) => school
+      ? svgEl('rect', { x: cx - r * 0.9, y: cy - r * 0.9, width: r * 1.8, height: r * 1.8, ...attrs }, svg4)
+      : svgEl('circle', { cx, cy, r, ...attrs }, svg4);
     days.forEach((d, i) => {
       (d.wetting || []).forEach((w, k) => {
         const cx = xc(i), cy = top4 + rowH * maxW - rowH * (k + 0.5);
+        const school = w.setting === 'school';
         if (w.response === 'noncompliant')
-          svgEl('circle', { cx, cy, r: r4, fill: 'var(--chart-wet)', stroke: 'var(--paper)', 'stroke-width': 1.5, 'paint-order': 'stroke' }, svg4);
+          mark(cx, cy, r4, { fill: 'var(--chart-wet)', stroke: 'var(--paper)', 'stroke-width': 1.5, 'paint-order': 'stroke' }, school);
         else if (w.response === 'compliant')
-          svgEl('circle', { cx, cy, r: r4 - 0.5, fill: 'var(--chart-wet)', 'fill-opacity': 0.35, stroke: 'var(--chart-wet)', 'stroke-width': 1 }, svg4);
+          mark(cx, cy, r4 - 0.5, { fill: 'var(--chart-wet)', 'fill-opacity': 0.35, stroke: 'var(--chart-wet)', 'stroke-width': 1 }, school);
         else
-          svgEl('circle', { cx, cy, r: r4 - 0.6, fill: 'var(--paper)', stroke: 'var(--chart-wet)', 'stroke-width': 1.5 }, svg4);
+          mark(cx, cy, r4 - 0.6, { fill: 'var(--paper)', stroke: 'var(--chart-wet)', 'stroke-width': 1.5 }, school);
       });
     });
     crosshairs.push(svgEl('line', { x1: 0, x2: 0, y1: top4, y2: top4 + rowH * maxW, stroke: 'var(--ink)', 'stroke-width': 1, opacity: 0, 'pointer-events': 'none' }, svg4));
@@ -3597,6 +3603,11 @@ function renderInsights() {
     const H5 = 92, top5 = 12, bottom5 = 4, plotH5 = H5 - top5 - bottom5;
     const y5 = v => top5 + plotH5 - v / maxT * plotH5;
     const svg5 = svgEl('svg', { viewBox: `0 0 ${W} ${H5}`, height: H5 }, wettingWeekChartEl);
+    const defs5 = svgEl('defs', {}, svg5);
+    // Dotted, so it can't be mistaken for the grey hatching of left-out days.
+    const dots5 = svgEl('pattern', { id: 'wetSchoolDots', width: 4, height: 4, patternUnits: 'userSpaceOnUse' }, defs5);
+    svgEl('rect', { width: 4, height: 4, fill: 'var(--paper)' }, dots5);
+    svgEl('circle', { cx: 2, cy: 2, r: 0.9, fill: 'var(--chart-wet)' }, dots5);
     drawLeftOut(svg5, top5, plotH5, false);
     for (const v of [0, maxT]) {
       svgEl('line', { x1: left, x2: W - right, y1: y5(v), y2: y5(v), stroke: 'var(--chart-grid)', 'stroke-width': 1 }, svg5);
@@ -3610,9 +3621,11 @@ function renderInsights() {
       const x0 = left + step * i0 + gap, bw = Math.max(1, step * (i1 - i0 + 1) - 2 * gap);
       const g = svgEl('g', { opacity: w.complete ? 1 : 0.45 }, svg5);
       let acc = 0;
-      // bottom to top: resisted (solid), changed without a fight (light), not seen / other (outline)
+      // bottom to top: resisted (solid), changed without a fight (light),
+      // not seen at school (dotted), not seen / other elsewhere (outline)
       for (const [k, style] of [['resisted', { fill: 'var(--chart-wet)' }],
                                 ['no_fight', { fill: 'var(--chart-wet)', 'fill-opacity': 0.35 }],
+                                ['school_unseen', { fill: 'url(#wetSchoolDots)' }],
                                 ['other', { fill: 'var(--paper)' }]]) {
         if (!w[k]) continue;
         const yt = y5(acc + w[k]), yb = y5(acc);
@@ -3812,7 +3825,8 @@ function showTip(i) {
   if (d.n_positive) line('Good behavior', `${d.n_positive} entr${d.n_positive === 1 ? 'y' : 'ies'}`);
   const wk = (insightsData.phase.wetting_weeks || []).find(w => w.start <= d.date && w.end >= d.date);
   if (wk && wk.days - wk.excluded_days > 0) {
-    const parts = [['resisted changing', wk.resisted], ['changed without a fight', wk.no_fight], ['not seen / other', wk.other]]
+    const parts = [['resisted changing', wk.resisted], ['changed without a fight', wk.no_fight],
+                   ['not seen at school', wk.school_unseen], ['not seen / other elsewhere', wk.other]]
       .filter(p => p[1]).map(p => `${p[1]} ${p[0]}`);
     const logged = wk.partial ? `${wk.logged_days} complete day${wk.logged_days === 1 ? '' : 's'} so far`
                               : `${wk.logged_days} of ${wk.days} days logged` + (wk.days < 7 ? ' (only part of this week is charted)' : '');

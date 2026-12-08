@@ -200,11 +200,18 @@ def phase_line(result: Result, partial_day: str | None = None, include_excluded:
 
 
 # how a wetting incident went, collapsed for the weekly bars
-WET_GROUPS = {"noncompliant": "resisted", "compliant": "no_fight"}   # anything else -> "other"
+WET_GROUPS = {"noncompliant": "resisted", "compliant": "no_fight"}
+# Anything else is "not seen / other". At school that's almost always "found
+# out at pickup", so it gets its own group: otherwise a heavy school week (or
+# a school break) looks like a change in how she responds to being changed.
 
 
 def wetting_weeks(days: list[dict]) -> list[dict]:
     """Wetting incidents per Monday-Sunday week, split by response.
+
+    Groups: resisted, no_fight, school_unseen (not seen / other, at school),
+    other (not seen / other, anywhere else). at_school counts every school
+    incident, whatever the response.
 
     A day is "logged" when it isn't left out and something was recorded for it
     (a rating or good-day check-in, a behavior entry, or a wetting incident):
@@ -218,7 +225,8 @@ def wetting_weeks(days: list[dict]) -> list[dict]:
         start = (day - pd.Timedelta(days=day.weekday())).date().isoformat()
         w = weeks.setdefault(start, {"start": start, "end": d["date"], "days": 0, "logged_days": 0,
                                      "excluded_days": 0, "partial": False,
-                                     "resisted": 0, "no_fight": 0, "other": 0, "total": 0})
+                                     "resisted": 0, "no_fight": 0, "school_unseen": 0, "other": 0,
+                                     "total": 0, "at_school": 0})
         w["end"] = d["date"]
         w["days"] += 1
         if d.get("excluded") and d.get("wetting") is None:
@@ -231,9 +239,11 @@ def wetting_weeks(days: list[dict]) -> list[dict]:
         if logged and not d.get("partial"):
             w["logged_days"] += 1
         for inc in wet:
-            g = WET_GROUPS.get(inc.get("response") or "", "other")
+            school = inc.get("setting") == "school"
+            g = WET_GROUPS.get(inc.get("response") or "") or ("school_unseen" if school else "other")
             w[g] += 1
             w["total"] += 1
+            w["at_school"] += school
     for w in weeks.values():
         w["complete"] = w["days"] == 7 and w["logged_days"] == 7 and not w["partial"]
         w["per_logged_day"] = round(w["total"] / w["logged_days"], 2) if w["logged_days"] else None
