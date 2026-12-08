@@ -13,7 +13,7 @@ Free Render services sleep when idle, so the first request after a while takes u
 | Variable | Needed | What it does |
 |---|---|---|
 | `DATABASE_URL` | yes | Neon connection string. Without it the app still starts (only the demo works). |
-| `APP_PASSWORD` | yes | The household login's password. Unset = every request is refused with a clear error, never an open app. |
+| `APP_PASSWORD` | yes | The household login's password. Unset = every request is refused with a clear error, never an open app. Changing any login's password signs out every browser remembered under that login. |
 | `APP_USERNAME` | no | Household username, default `family`. |
 | `VIEWER_PASSWORD` | no | Turns on the read-only login. The server refuses every non-GET request from it. |
 | `VIEWER_USERNAME` | no | Default `viewer`. |
@@ -40,6 +40,12 @@ Open http://localhost:8000 and log in as `demo` / `demo`; no database needed. Fo
 ```
 cd analysis
 python3 -m unittest discover tests
+```
+
+Login and remembered-session tests for the app itself (need `pytest` and `httpx`):
+
+```
+python3 -m pytest tests/
 ```
 
 Synthetic data only: the repo is public, so never put real export rows in a test.

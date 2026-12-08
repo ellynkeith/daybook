@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Behavior &amp; Symptom Log</title>
+<!-- Empty icon so the browser doesn't fetch /favicon.ico separately (see auth.py). -->
+<link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -463,7 +465,7 @@
   }
 
   body.read-only #newEntrySection,
-  body.read-only #dailyDetails,
+  body.read-only #dailySection,
   body.read-only .logged-by,
   body.read-only .delete-btn,
   body.read-only .gap-ignore,
@@ -473,6 +475,11 @@
   .read-only-note { display: none; }
   body.read-only .read-only-note { display: block; }
 
+  .app-footer {
+    margin-top: 48px; padding-top: 14px; border-top: 1px solid var(--line);
+    text-align: center; font-size: 0.8rem;
+  }
+  .app-footer a { color: var(--ink-soft); }
   details.daily-details {
     margin-bottom: 36px;
     border: 1px solid var(--line);
@@ -632,81 +639,8 @@
     This login can't add entries, so this tab only shows the context log.
     Everything that's been logged is under History.
   </div>
-  <section id="newEntrySection">
-    <div class="section-title" id="entrySectionTitle">New entry</div>
-    <form id="entryForm">
-      <div class="row">
-        <div class="field">
-          <label for="entryDate">Date</label>
-          <input type="date" id="entryDate" required>
-        </div>
-        <div class="field">
-          <label for="entryTime">Time it happened</label>
-          <input type="time" id="entryTime">
-        </div>
-      </div>
-
-      <div class="field">
-        <label>Categories (pick one or more)</label>
-        <div class="chips" id="categoryChips"></div>
-        <button type="button" class="link-btn manage-meds-btn" id="manageCategoriesBtn">Retire or restore categories</button>
-        <div class="manage-meds" id="manageCategoriesPanel" hidden></div>
-      </div>
-
-      <div class="row">
-        <div class="field">
-          <label for="settingSelect">Setting</label>
-          <select id="settingSelect">
-            <option value="">—</option>
-            <option value="home">Home</option>
-            <option value="school">School</option>
-            <option value="transitions">Transitions</option>
-            <option value="public">Public</option>
-            <option value="other">Other</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="durationInput">Duration (min)</label>
-          <input type="number" id="durationInput" min="0" step="1" placeholder="e.g. 15">
-        </div>
-      </div>
-
-      <div class="field">
-        <label>Intensity</label>
-        <div class="intensity" id="intensityPicker">
-          <button type="button" data-value="1">1</button>
-          <button type="button" data-value="2">2</button>
-          <button type="button" data-value="3">3</button>
-          <button type="button" data-value="4">4</button>
-          <button type="button" data-value="5">5</button>
-          <button type="button" data-value="na" class="intensity-na" disabled
-            title="n/a — used automatically when every category on the entry is positive (good behavior)">n/a</button>
-        </div>
-      </div>
-
-      <div class="field">
-        <label>Situation / demand (optional)</label>
-        <div class="chips" id="situationChips"></div>
-        <button type="button" class="link-btn manage-meds-btn" id="manageSituationsBtn">Retire or restore situations</button>
-        <div class="manage-meds" id="manageSituationsPanel" hidden></div>
-      </div>
-
-      <div class="field">
-        <label for="notesInput">Notes</label>
-        <textarea id="notesInput" placeholder="What happened, what helped, anything else worth remembering"></textarea>
-        <button type="button" class="link-btn day-notes-link" id="dayNotesLink">Notes about the whole day go in the day's comments instead →</button>
-      </div>
-
-      <div class="submit-row">
-        <button type="button" class="link-btn" id="cancelEditBtn" hidden>Cancel edit</button>
-        <button type="submit" class="primary" id="submitBtn">Log entry</button>
-      </div>
-      <div class="status" id="formStatus"></div>
-    </form>
-  </section>
-
-  <details class="daily-details" id="dailyDetails">
-    <summary>Daily context (how the day went, sleep, wetting incidents &amp; medications, optional)</summary>
+  <section id="dailySection">
+    <div class="section-title">Daily context</div>
     <form id="dailyForm">
       <div class="row">
         <div class="field">
@@ -834,6 +768,79 @@
       </div>
       <div class="status" id="medicationStatus"></div>
     </div>
+  </section>
+
+  <details class="daily-details" id="newEntrySection">
+    <summary><span id="entrySectionTitle">Incident log</span> (behaviors as they happen, good or hard)</summary>
+    <form id="entryForm">
+      <div class="row">
+        <div class="field">
+          <label for="entryDate">Date</label>
+          <input type="date" id="entryDate" required>
+        </div>
+        <div class="field">
+          <label for="entryTime">Time it happened</label>
+          <input type="time" id="entryTime">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Categories (pick one or more)</label>
+        <div class="chips" id="categoryChips"></div>
+        <button type="button" class="link-btn manage-meds-btn" id="manageCategoriesBtn">Retire or restore categories</button>
+        <div class="manage-meds" id="manageCategoriesPanel" hidden></div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="settingSelect">Setting</label>
+          <select id="settingSelect">
+            <option value="">—</option>
+            <option value="home">Home</option>
+            <option value="school">School</option>
+            <option value="transitions">Transitions</option>
+            <option value="public">Public</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="durationInput">Duration (min)</label>
+          <input type="number" id="durationInput" min="0" step="1" placeholder="e.g. 15">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Intensity</label>
+        <div class="intensity" id="intensityPicker">
+          <button type="button" data-value="1">1</button>
+          <button type="button" data-value="2">2</button>
+          <button type="button" data-value="3">3</button>
+          <button type="button" data-value="4">4</button>
+          <button type="button" data-value="5">5</button>
+          <button type="button" data-value="na" class="intensity-na" disabled
+            title="n/a — used automatically when every category on the entry is positive (good behavior)">n/a</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Situation / demand (optional)</label>
+        <div class="chips" id="situationChips"></div>
+        <button type="button" class="link-btn manage-meds-btn" id="manageSituationsBtn">Retire or restore situations</button>
+        <div class="manage-meds" id="manageSituationsPanel" hidden></div>
+      </div>
+
+      <div class="field">
+        <label for="notesInput">Notes</label>
+        <textarea id="notesInput" placeholder="What happened, what helped, anything else worth remembering"></textarea>
+        <button type="button" class="link-btn day-notes-link" id="dayNotesLink">Notes about the whole day go in the day's comments instead →</button>
+      </div>
+
+      <div class="submit-row">
+        <button type="button" class="link-btn" id="cancelEditBtn" hidden>Cancel edit</button>
+        <button type="submit" class="primary" id="submitBtn">Log entry</button>
+      </div>
+      <div class="status" id="formStatus"></div>
+    </form>
   </details>
 
   <details class="daily-details" id="contextDetails">
@@ -960,6 +967,8 @@
     <div class="status" id="insightsStatus"></div>
   </section>
   </div>
+  <!-- Logins are remembered for 30 days per browser (see auth.py). -->
+  <footer class="app-footer"><a href="/logout">Log out on this device</a></footer>
 </div>
 
 <script>
@@ -1036,7 +1045,6 @@ function redirectToWettingForm() {
   showTab('log');
   formStatus.textContent = "Wetting accidents go in Daily context → Wetting incidents, not as a category. Log any behavior around it here as a normal entry.";
   formStatus.classList.add('error');
-  dailyDetails.open = true;
   const w = document.querySelector('.wetting-section');
   if (w && w.scrollIntoView) w.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
@@ -1182,7 +1190,6 @@ const dayNotesInput = document.getElementById('dayNotesInput');
 // the day's comments. This link takes you there for the entry's date.
 document.getElementById('dayNotesLink').addEventListener('click', () => {
   const dateStr = document.getElementById('entryDate').value || todayStr();
-  dailyDetails.open = true;
   if (dailyDateInput.value !== dateStr) {
     dailyDateInput.value = dateStr;
     renderWettingListForDate(dateStr);
@@ -1295,7 +1302,7 @@ const wettingList = document.getElementById('wettingList');
 const wettingStatus = document.getElementById('wettingStatus');
 const addWettingBtn = document.getElementById('addWettingBtn');
 const cancelWettingEditBtn = document.getElementById('cancelWettingEditBtn');
-const dailyDetails = document.getElementById('dailyDetails');
+const dailySection = document.getElementById('dailySection');
 
 let editingWettingId = null;
 let editingWettingEntryDate = null;
@@ -1328,7 +1335,6 @@ function startEditWetting(w) {
   editingWettingId = w.id;
   editingWettingEntryDate = w.entry_date;
 
-  dailyDetails.open = true;
   if (dailyDateInput.value !== w.entry_date) {
     dailyDateInput.value = w.entry_date;
     renderWettingListForDate(w.entry_date);
@@ -1345,7 +1351,7 @@ function startEditWetting(w) {
   cancelWettingEditBtn.hidden = false;
   wettingStatus.textContent = '';
   wettingStatus.classList.remove('error');
-  if (dailyDetails.scrollIntoView) dailyDetails.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (dailySection.scrollIntoView) dailySection.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function endEditWetting() {
@@ -1631,7 +1637,6 @@ function startEditMedication(d) {
   editingMedicationEntryDate = d.entry_date;
   editingMedicationOriginal = d;
 
-  dailyDetails.open = true;
   if (dailyDateInput.value !== d.entry_date) {
     dailyDateInput.value = d.entry_date;
     renderWettingListForDate(d.entry_date);
@@ -1649,7 +1654,7 @@ function startEditMedication(d) {
   cancelMedicationEditBtn.hidden = false;
   medicationStatus.textContent = '';
   medicationStatus.classList.remove('error');
-  if (dailyDetails.scrollIntoView) dailyDetails.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (dailySection.scrollIntoView) dailySection.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 // Typed-in time = confirmed. When editing, a changed time is confirmed; an
@@ -2143,7 +2148,6 @@ function fmtShortDay(dateStr) {
 // Open the Daily Context panel on a date and put the cursor where the gap is.
 function openDailyFor(dateStr, key) {
   showTab('log');
-  dailyDetails.open = true;
   if (dailyDateInput.value !== dateStr) {
     dailyDateInput.value = dateStr;
     renderWettingListForDate(dateStr);
@@ -2153,7 +2157,7 @@ function openDailyFor(dateStr, key) {
   const target = {
     sleep: wakeTimeInput, wake: wakeTimeInput, bed: bedtimeInput,
     rating: goodDayChip, meds: document.querySelector('.medication-section'),
-  }[key] || dailyDetails;
+  }[key] || dailySection;
   if (target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
   if (target.focus && key !== 'meds' && key !== 'rating') target.focus({ preventScroll: true });
 }
@@ -2990,6 +2994,15 @@ let editingEntryId = null;
 // the edit finishes or is cancelled.
 let editRestoreLoggedBy = null;
 const entrySectionTitle = document.getElementById('entrySectionTitle');
+const newEntrySection = document.getElementById('newEntrySection');
+// Remember whether the incident log was left open or closed, per browser.
+// Opening it to edit an entry from History doesn't count as a choice.
+let entryPanelAutoOpened = false;
+try { newEntrySection.open = localStorage.getItem('incidentLogOpen') === '1'; } catch (e) { /* fine */ }
+newEntrySection.addEventListener('toggle', () => {
+  if (entryPanelAutoOpened) { entryPanelAutoOpened = false; return; }
+  try { localStorage.setItem('incidentLogOpen', newEntrySection.open ? '1' : '0'); } catch (e) { /* fine */ }
+});
 const cancelEditBtn = document.getElementById('cancelEditBtn');
 
 function startEditEntry(e) {
@@ -3012,7 +3025,8 @@ function startEditEntry(e) {
   selectedIntensity = e.intensity || null;
   renderIntensity();
 
-  entrySectionTitle.textContent = 'Edit entry';
+  if (!newEntrySection.open) { entryPanelAutoOpened = true; newEntrySection.open = true; }
+  entrySectionTitle.textContent = 'Incident log: editing an entry';
   submitBtn.textContent = 'Update entry';
   cancelEditBtn.hidden = false;
   formStatus.textContent = '';
@@ -3027,7 +3041,7 @@ function endEditEntry() {
     loggedByInput.value = editRestoreLoggedBy;
     editRestoreLoggedBy = null;
   }
-  entrySectionTitle.textContent = 'New entry';
+  entrySectionTitle.textContent = 'Incident log';
   submitBtn.textContent = 'Log entry';
   cancelEditBtn.hidden = true;
 }

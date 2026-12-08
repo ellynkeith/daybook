@@ -4,14 +4,9 @@ Three tabs: **Log**, **History** and **Insights**. The tab is in the URL, so ref
 
 ## Log
 
-### Behavior entries
-- **Categories:** pick one or more. Seeded from this kid's evaluated profile: DSM-5 ODD's three clusters (angry/irritable, argumentative/defiant, vindictive) and the three ADHD presentations (impulsive, inattentive, hyperactive/restless), plus "good behavior". Add your own on the fly.
-- **Situation / demand** (optional): what was going on right before (told no, a non-preferred task, sibling conflict, an unexpected change of plans…), from a list that grows, so situations can be compared instead of living in free text.
-- **Details:** date, the time it *happened* (required, never filled in with the time you're logging), setting, duration, 1–5 intensity (n/a for good-behavior entries), notes, and who logged it (required).
-- **Retire, don't delete:** categories and situations that no longer fit can be retired. They leave the picker but stay on the entries that used them, stay filterable, and can be restored.
-- A note about the whole day belongs in the day's comments, not in a behavior entry; the link under Notes takes you there.
-
 ### Daily context
+The main section of the Log tab, always open.
+
 Once per day:
 - **How the day went:** a one-tap "had a good day", an optional 1–5 rating, and comments.
 - **Sleep:** wake time, bedtime, when she actually fell asleep, night wakings (with an explicit "None", so a blank means "not recorded").
@@ -21,6 +16,14 @@ Any number per day:
 - **Medication doses:** time and one or more medications taken together. The dose lives in the medication's name ("Methylphenidate 10mg"), so a dose change is a new medication, not a rename. A dose can be logged as **skipped**; a day with nothing logged means missing data, not a skipped dose. "Same as previous day" copies yesterday's doses, marked unconfirmed ("~8:30 AM") until someone confirms or edits the time. Medications no longer used can be hidden without losing their history.
 
 **Which day you're saving to:** when the Daily Context date isn't today (after filling in an earlier day, or in a tab left open overnight), the add buttons say so: "Add to Sun Nov 15".
+
+### Incident log
+Behavior entries, one per incident. A collapsible panel under Daily context. It stays open or closed the way you last left it (separately on each phone or browser), and opens by itself when you edit an entry from History.
+- **Categories:** pick one or more. Seeded from this kid's evaluated profile: DSM-5 ODD's three clusters (angry/irritable, argumentative/defiant, vindictive) and the three ADHD presentations (impulsive, inattentive, hyperactive/restless), plus "good behavior". Add your own on the fly.
+- **Situation / demand** (optional): what was going on right before (told no, a non-preferred task, sibling conflict, an unexpected change of plans…), from a list that grows, so situations can be compared instead of living in free text.
+- **Details:** date, the time it *happened* (required, never filled in with the time you're logging), setting, duration, 1–5 intensity (n/a for good-behavior entries), notes, and who logged it (required).
+- **Retire, don't delete:** categories and situations that no longer fit can be retired. They leave the picker but stay on the entries that used them, stay filterable, and can be restored.
+- A note about the whole day belongs in the day's comments, not in a behavior entry; the link under Notes takes you there.
 
 ### Context log
 Dated events for slow-moving things nothing else captures: illness, school breaks and days off, schedule changes, visitors and travel, medication changes. Events can span several days and show on each day they cover ("day 2 of 4"). An event can be marked **Leave these days out of Insights** (say, a trip abroad): the data is kept, but those days don't count in any average.
@@ -47,3 +50,5 @@ One timeline, recomputed every time the tab opens. Tap or hover over a day (or u
 - **Household:** sees and changes everything.
 - **Read-only** (optional): sees and exports the real log, can't change anything.
 - **Demo:** made-up data, fully clickable, never touches the real log. Resets whenever the server restarts.
+
+Each phone or browser stays logged in for **30 days** after you type the password, even if the browser is closed. To switch logins or sign a device out, use **Log out on this device** at the bottom of the page. (The browser may still remember the typed password until it's fully closed.) Changing a password in Render signs out every device using that login.

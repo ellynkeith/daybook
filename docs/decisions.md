@@ -33,3 +33,5 @@ The non-obvious calls, and why. Newest last.
 **The app fails closed.** With no household password set, every request gets an error instead of an open app.
 
 **Free hosting, on purpose.** Render and Neon free tiers: Neon because its free Postgres doesn't expire. The cost is a slow first load after idle.
+
+**Logins are remembered for 30 days** (2026-12). The browser's own login prompt forgets the password whenever a phone closes the browser, so people had to log in every time. After a typed login, the server sets a signed cookie naming the login and its expiry. It's keyed to that login's password, so changing the password signs everyone out; there's no session table to manage. The trade-off: an unlocked phone opens the app without the password. A typed login always wins over the cookie, so switching logins works, and there's a log-out link at the bottom of the page.
