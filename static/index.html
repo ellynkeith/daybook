@@ -603,6 +603,8 @@
   }
   .manage-meds-row:last-child { border-bottom: none; }
   .manage-meds-row.is-hidden span { color: var(--ink-soft); text-decoration: line-through; }
+  .manage-meds-row span { flex: 1; }
+  .med-schedule { margin: 0 12px; font-size: 0.8rem; padding: 2px 4px; width: auto; }
   .medication-item-notes { font-size: 0.82rem; color: var(--ink-soft); margin-top: 4px; }
   .medication-empty {
     color: var(--ink-soft);
@@ -753,7 +755,7 @@
       <div class="field">
         <label>Medication(s)</label>
         <div class="chips" id="medicationChips"></div>
-        <button type="button" class="link-btn manage-meds-btn" id="manageMedsBtn">Hide or show medications</button>
+        <button type="button" class="link-btn manage-meds-btn" id="manageMedsBtn">Daily or as needed, hide or show</button>
         <div class="manage-meds" id="manageMedsPanel" hidden></div>
       </div>
       <div class="row wetting-add-row">
@@ -1603,6 +1605,30 @@ function renderManageMeds() {
     const name = document.createElement('span');
     name.textContent = m.name;
     row.appendChild(name);
+    // Daily = expected every day (flagged as missing, offered by "same as
+    // previous day"); as needed = only when she has it, never flagged.
+    const sched = document.createElement('select');
+    sched.className = 'med-schedule';
+    sched.setAttribute('aria-label', `How often ${m.name} is taken`);
+    [['daily', 'Daily'], ['as_needed', 'As needed']].forEach(([v, label]) => {
+      const o = document.createElement('option');
+      o.value = v; o.textContent = label;
+      sched.appendChild(o);
+    });
+    sched.value = m.as_needed ? 'as_needed' : 'daily';
+    sched.addEventListener('change', async () => {
+      sched.disabled = true;
+      await fetch(`${API}/medications/schedule`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: m.name, as_needed: sched.value === 'as_needed' })
+      });
+      await loadMedications();
+      // what's missing and the copy offer both depend on it
+      renderEntries();
+      renderMedCopyPanel(dailyDateInput.value);
+    });
+    row.appendChild(sched);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'link-btn';
@@ -1623,7 +1649,7 @@ function renderManageMeds() {
 
 manageMedsBtn.addEventListener('click', () => {
   manageMedsPanel.hidden = !manageMedsPanel.hidden;
-  manageMedsBtn.textContent = manageMedsPanel.hidden ? 'Hide or show medications' : 'Done';
+  manageMedsBtn.textContent = manageMedsPanel.hidden ? 'Daily or as needed, hide or show' : 'Done';
   if (!manageMedsPanel.hidden) renderManageMeds();
 });
 
@@ -1819,10 +1845,13 @@ async function copyDoses(sources, dateStr, skipped = false) {
   }
 }
 
-// The most recent earlier day with at least one taken (not skipped) dose.
+// The most recent earlier day with at least one taken (not skipped) dose of
+// a daily med (a day with only as-needed doses has nothing to repeat).
 function copySourceDate(dateStr) {
+  const asNeeded = new Set(medications.filter(m => m.as_needed).map(m => m.name));
   return Object.keys(medicationsByDate)
-    .filter(d => d < dateStr && (medicationsByDate[d] || []).some(x => !x.skipped))
+    .filter(d => d < dateStr && (medicationsByDate[d] || []).some(x =>
+      !x.skipped && (x.medications || []).some(m => !asNeeded.has(m))))
     .sort()
     .pop();
 }
@@ -1848,7 +1877,11 @@ function copySources(sourceDate) {
       }));
     extra.push({ medications: meds, taken_time: time, wasSkipped: true });
   });
+  // As-needed meds aren't repeated day to day: drop them, and any dose left empty.
+  const asNeeded = new Set(medications.filter(m => m.as_needed).map(m => m.name));
   return [...taken, ...extra]
+    .map(x => ({ ...x, medications: (x.medications || []).filter(m => !asNeeded.has(m)) }))
+    .filter(x => x.medications.length)
     .sort((a, b) => (a.taken_time || '99').localeCompare(b.taken_time || '99'));
 }
 
@@ -2061,10 +2094,10 @@ function fmtTime(t) {
 // ---- what's missing: per-day completeness ----
 // Expected every day: woke-up time, bedtime, a rating (the 1-5 or "had a good
 // day"), and her usual medications. "Usual" = taken on at least 2 of the
-// previous 3 days that have any dose logged, ignoring hidden meds -- so a
-// one-off skip or a one-off extra doesn't change what's expected, a dropped
-// med stops being expected by itself after two days, and hiding a med stops
-// it immediately. A dose marked skipped counts as accounted for. Today is only flagged for things
+// previous 3 days that have any dose logged, ignoring hidden and as-needed
+// meds -- so a one-off skip or a one-off extra doesn't change what's expected,
+// a dropped med stops being expected by itself after two days, hiding a med
+// stops it immediately, and an as-needed med is never expected. A dose marked skipped counts as accounted for. Today is only flagged for things
 // already due (bedtime and rating never are until tomorrow). A day marked
 // gaps_ok ("nothing more to add") is never flagged. Neither is a stretch of more
 // than MAX_EMPTY_RUN days in a row with nothing logged at all.
@@ -2098,6 +2131,7 @@ function computeCompleteness() {
   ].sort();
   if (!allDates.length) return result;
   const hidden = new Set(medications.filter(m => !m.active).map(m => m.name));
+  const asNeeded = new Set(medications.filter(m => m.as_needed).map(m => m.name));
   const recent = [];  // the 3 most recent earlier days with any taken dose: { taken:Set, times:{} }
 
   for (let d = allDates[0]; d <= today; d = addDaysStr(d, 1)) {
@@ -2126,7 +2160,7 @@ function computeCompleteness() {
       if (r.times[m]) usualTime[m] = r.times[m];
     }));
     const need = Math.min(2, recent.length);
-    const expected = Object.keys(counts).filter(m => counts[m] >= need && !hidden.has(m));
+    const expected = Object.keys(counts).filter(m => counts[m] >= need && !hidden.has(m) && !asNeeded.has(m));
     const unaccounted = expected.filter(m => !accounted.has(m));
     const dueMeds = unaccounted.filter(m =>
       !isToday || (usualTime[m] && nowMin >= minutesOf(usualTime[m]) + MED_GRACE_MINUTES));

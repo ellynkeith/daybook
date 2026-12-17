@@ -26,6 +26,7 @@ from models import (
     GapsOkIn,
     MedicationDoseIn,
     MedicationIn,
+    MedicationScheduleIn,
     MedicationVisibilityIn,
     SituationIn,
     VocabVisibilityIn,
@@ -519,9 +520,9 @@ def list_medications(request: Request):
         return demo_store.list_medications()
     with get_conn() as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT name, active FROM medications ORDER BY name")
+            cur.execute("SELECT name, active, as_needed FROM medications ORDER BY name")
             rows = cur.fetchall()
-    return [{"name": r[0], "active": r[1]} for r in rows]
+    return [{"name": r[0], "active": r[1], "as_needed": r[2]} for r in rows]
 
 
 @router.post("/api/medications")
@@ -564,6 +565,26 @@ def set_medication_visibility(body: MedicationVisibilityIn, request: Request):
     if not updated:
         raise HTTPException(status_code=404, detail="Medication not found")
     return {"name": name, "active": body.active}
+
+
+@router.post("/api/medications/schedule")
+def set_medication_schedule(body: MedicationScheduleIn, request: Request):
+    name = body.name.strip().lower()
+    if is_demo(request):
+        if not demo_store.set_medication_as_needed(name, body.as_needed):
+            raise HTTPException(status_code=404, detail="Medication not found")
+        return {"name": name, "as_needed": body.as_needed}
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE medications SET as_needed = %s WHERE name = %s",
+                (body.as_needed, name),
+            )
+            updated = cur.rowcount
+        conn.commit()
+    if not updated:
+        raise HTTPException(status_code=404, detail="Medication not found")
+    return {"name": name, "as_needed": body.as_needed}
 
 
 @router.get("/api/medication-doses")
@@ -711,6 +732,12 @@ EXPORT_TABLES = {
         ["id", "entry_date", "taken_time", "time_confirmed", "medications", "skipped", "notes", "created_at"],
         "entry_date, taken_time NULLS LAST, id",
     ),
+    # The medication list itself, so the analysis knows which are as-needed.
+    "medications.csv": (
+        "medications",
+        ["name", "active", "as_needed"],
+        "name",
+    ),
 }
 
 
@@ -745,6 +772,8 @@ def _demo_export_rows(filename):
         return sorted(demo_store.list_context_events(), key=lambda r: (r["start_date"], r["id"]))
     if filename == "wetting_incidents.csv":
         return sorted(demo_store.list_wetting_incidents(), key=lambda r: key(r, "incident_time"))
+    if filename == "medications.csv":
+        return demo_store.list_medications()
     return sorted(demo_store.list_medication_doses(), key=lambda r: key(r, "taken_time"))
 
 

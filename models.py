@@ -226,6 +226,13 @@ class MedicationVisibilityIn(BaseModel):
     active: bool
 
 
+class MedicationScheduleIn(BaseModel):
+    """Daily (as_needed=False, the default) or as needed. Body rather than
+    path for the same reason as visibility: names can contain "/"."""
+    name: str
+    as_needed: bool
+
+
 class MedicationDoseIn(BaseModel):
     """A taken dose of one or more medications at the same time. Any number
     per day, mirroring wetting incidents.

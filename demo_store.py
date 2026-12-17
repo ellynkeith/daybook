@@ -34,7 +34,10 @@ class DemoStore:
         self.wetting_incidents = []
         # Generic names on purpose -- the demo dataset is public.
         # name -> active. "old am meds" is hidden, to show off hide/unhide.
-        self.medications = {"am meds": True, "pm meds": True, "vitamin d": True, "old am meds": False}
+        self.medications = {"am meds": True, "pm meds": True, "vitamin d": True, "old am meds": False,
+                            "allergy syrup": True}
+        # Taken on 2 of the last 3 days, so it'd be "expected" if it were daily.
+        self.as_needed = {"allergy syrup"}
         self.medication_doses = []
         self.event_categories = list(DEFAULT_EVENT_CATEGORIES)
         self.context_events = []
@@ -205,6 +208,8 @@ class DemoStore:
             dict(days_ago=2, taken_time="08:00", medications=["am meds", "vitamin d"], notes=None),
             dict(days_ago=3, taken_time="08:00", medications=["am meds", "vitamin d"], notes=None),
             dict(days_ago=3, taken_time="15:40", medications=["pm meds"], notes=None),
+            dict(days_ago=1, taken_time="19:00", medications=["allergy syrup"], notes="Itchy eyes after the park."),
+            dict(days_ago=3, taken_time="18:30", medications=["allergy syrup"], notes=None),
             dict(days_ago=4, taken_time="08:00", medications=["am meds", "vitamin d"], notes=None),
             dict(days_ago=4, taken_time=None, medications=["pm meds"], notes="Napped through it.", skipped=True),
             dict(days_ago=5, taken_time="08:10", medications=["am meds", "vitamin d"], notes=None),
@@ -463,7 +468,8 @@ class DemoStore:
 
     def list_medications(self):
         with self._lock:
-            return [{"name": n, "active": a} for n, a in sorted(self.medications.items())]
+            return [{"name": n, "active": a, "as_needed": n in self.as_needed}
+                    for n, a in sorted(self.medications.items())]
 
     def create_medication(self, name: str):
         with self._lock:
@@ -475,6 +481,16 @@ class DemoStore:
             if name not in self.medications:
                 return False
             self.medications[name] = active
+            return True
+
+    def set_medication_as_needed(self, name: str, as_needed: bool) -> bool:
+        with self._lock:
+            if name not in self.medications:
+                return False
+            if as_needed:
+                self.as_needed.add(name)
+            else:
+                self.as_needed.discard(name)
             return True
 
     def list_medication_doses(self):

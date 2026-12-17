@@ -138,6 +138,13 @@ def init_db():
             cur.execute(
                 "ALTER TABLE medications ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT true"
             )
+            # Daily vs as-needed (added 2026-12-16): as-needed meds are never
+            # expected on a given day, so they never show as missing, aren't
+            # offered by "same as previous day", and their comings and goings
+            # aren't read as regimen changes in the analysis.
+            cur.execute(
+                "ALTER TABLE medications ADD COLUMN IF NOT EXISTS as_needed BOOLEAN NOT NULL DEFAULT false"
+            )
             # Brand new table, same shape as wetting_incidents -- plain
             # CREATE TABLE IF NOT EXISTS covers both a fresh install and an
             # existing deployment.

@@ -42,7 +42,7 @@ cd analysis
 python3 -m unittest discover tests
 ```
 
-Login and remembered-session tests for the app itself (need `pytest` and `httpx`):
+Tests for the app itself (logins, remembered sessions, medication settings; need `pytest` and `httpx`):
 
 ```
 python3 -m pytest tests/

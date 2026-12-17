@@ -144,6 +144,22 @@ class TransformTests(unittest.TestCase):
         self.assertEqual(mc[["date", "change", "from", "to"]].values.tolist(),
                          [["2026-02-04", "changed", "18mg long+10mg short", "18mg long"]])
 
+    def test_as_needed_meds_are_not_regimen_changes(self):
+        """An as-needed med used now and then would otherwise 'start' at first use and 'stop' after
+        the last one. Marked as needed in the medication list, it's left out of change detection."""
+        rows = [["1", "2026-02-01", "08:00:00", "", "drugA 10mg", "false", "", "2026-02-01 13:00:00+00:00"],
+                ["2", "2026-02-02", "08:00:00", "", "drugA 10mg; syrup 10mls", "false", "", "2026-02-02 13:00:00+00:00"],
+                ["3", "2026-02-03", "08:00:00", "", "drugA 10mg", "false", "", "2026-02-03 13:00:00+00:00"],
+                ["4", "2026-02-04", "08:00:00", "", "drugA 10mg", "false", "", "2026-02-04 13:00:00+00:00"]]
+        r = raw(); r["medication_doses"] = df(rows, M_COLS)
+        without_list = build(r, Overrides(), Params(through="2026-02-04")).tables["med_changes"]
+        self.assertEqual(without_list["drug"].tolist(), ["syrup", "syrup"])   # started, stopped: noise
+        r["medications"] = df([["drugA 10mg", "true", "false"], ["Syrup 10mls", "true", "true"]],
+                              ["name", "active", "as_needed"])
+        res = build(r, Overrides(), Params(through="2026-02-04"))
+        self.assertEqual(len(res.tables["med_changes"]), 0)
+        self.assertEqual(res.tables["doses"]["as_needed"].tolist(), [False, False, True, False, False])
+
     def test_context_inclusive_and_school_day(self):
         d = self.days
         self.assertTrue(d.loc["2026-01-05", "is_school_day"])     # Monday

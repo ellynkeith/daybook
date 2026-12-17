@@ -12,7 +12,8 @@ from pathlib import Path
 
 import pandas as pd
 
-TABLES = ["entries", "daily", "wetting_incidents", "context_events", "medication_doses"]
+TABLES = ["entries", "daily", "wetting_incidents", "context_events", "medication_doses",
+          "medications"]  # medications: the med list itself (as_needed); missing in exports before 2026-12-16
 
 
 def load_export(path: str | Path) -> dict[str, pd.DataFrame]:

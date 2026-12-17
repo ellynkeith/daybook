@@ -258,6 +258,11 @@ class _Builder:
         parsed = pd.DataFrame([parse_medication(x) for x in d["medication"]], index=d.index)
         d = pd.concat([d, parsed], axis=1)
         d["skipped"] = d["skipped"].str.lower() == "true"
+        meds = self.raw.get("medications", pd.DataFrame())
+        as_needed = set()
+        if len(meds) and "as_needed" in meds:
+            as_needed = set(meds.loc[meds["as_needed"].str.lower() == "true", "name"].str.strip().str.lower())
+        d["as_needed"] = d["medication"].str.strip().str.lower().isin(as_needed)
         d["time_confirmed"] = d["time_confirmed"].str.lower().map({"true": True, "false": False})
         self.rec("M01", "One row per medication per dose",
                  "A single dose record can list several medications; each is parsed into drug, amount, "
@@ -280,7 +285,8 @@ class _Builder:
         # first logged day without it: the true date is somewhere between that and the last day with it.
         changes = []
         n_sustained = 0
-        for drug, g in d.groupby("drug"):
+        # As-needed meds come and go by design: their first and last use aren't regimen changes.
+        for drug, g in d[~d["as_needed"]].groupby("drug"):
             by_day = g.groupby("entry_date").apply(
                 lambda x: frozenset(zip(x["amount"].fillna(-1.0), x["unit"].fillna(""), x["formulation"].fillna(""))),
                 include_groups=False
@@ -321,7 +327,9 @@ class _Builder:
                  "Dose changes are prime suspects for phase shifts. Deriving them from the dose log means "
                  "they're marked even when no context event was added. Part of a regimen missing for a day "
                  f"or two is incomplete logging; missing {self.p.subset_change_days} logged days running, it "
-                 "has stopped.", len(mc), f"{n_sustained} change(s) found by the sustained-absence rule")
+                 "has stopped. Medications marked as needed are left out.", len(mc),
+                 f"{n_sustained} change(s) found by the sustained-absence rule; "
+                 f"{int(d['as_needed'].sum())} as-needed dose row(s) not considered")
         self.t["doses"] = d.reset_index(drop=True)
         self.t["med_changes"] = mc.reset_index(drop=True)
 
