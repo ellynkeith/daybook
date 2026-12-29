@@ -49,6 +49,14 @@ class PhaseLineTests(unittest.TestCase):
         self.assertEqual(out["summary"], {"rated_days": 1, "imputed_days": 6, "excluded_days": 0,
                                           "first_day": "2026-03-01", "last_day": "2026-03-07"})
 
+    def test_average_never_crosses_the_rating_scale_change(self):
+        res = build(raw(["2"] * 7 + ["5"] * 7), Overrides(), Params(through="2026-03-14"))
+        out = phase_line(res, rating_scale_since="2026-03-08")
+        self.assertEqual([d["mean"] for d in out["days"]], [2.0] * 7 + [5.0] * 7)
+        self.assertEqual(out["rating_scale_since"], "2026-03-08")
+        mixed = phase_line(res, rating_scale_since=None)
+        self.assertTrue(2 < mixed["days"][6]["mean"] < 5)
+
     def test_starts_at_first_rating_and_clips_events(self):
         out = self.phase(["", "", "3", "3"], "2026-03-04")
         self.assertEqual(out["days"][0]["date"], "2026-03-03")

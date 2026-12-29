@@ -8,7 +8,7 @@ Three tabs: **Log**, **History** and **Insights**. The tab is in the URL, so ref
 The main section of the Log tab, always open.
 
 Once per day:
-- **How the day went:** a one-tap "had a good day", an optional 1–5 rating, and comments.
+- **How the day went:** a 1–5 rating, each with a written definition next to it, and comments. Match the day to the words rather than to how things have been lately, and pick the lower one if torn. Being hyper only lowers the rating when it stops her following instructions or doing basic tasks. Wetting doesn't count. On a day with nothing logged, History offers "Good day (4)" and "Easy day (5)" as one tap.
 - **Sleep:** wake time, bedtime, when she actually fell asleep, night wakings (with an explicit "None", so a blank means "not recorded").
 
 Any number per day:
@@ -40,7 +40,7 @@ Dated events for slow-moving things nothing else captures: illness, school break
 ## Insights
 One timeline, recomputed every time the tab opens. Tap or hover over a day (or use the arrow keys) for its details; "Show as table" gives the same thing as rows. Each chart can be shown or hidden, and the choice is remembered in that browser.
 
-- **Day rating:** dots for each day's rating (hollow = "good day" only, counted as 4) and the **7-day average** (teal; the gray line leaves out good-day-only days). The average covers 3 days either side and needs 4 of those 7 rated, so the most recent days fill in later. Shaded bands are context events; triangles are medication changes worked out from the dose log.
+- **Day rating:** dots for each day's rating (hollow = "good day" only, counted as 4) and the **7-day average** (teal; the gray line leaves out good-day-only days). The average covers 3 days either side and needs 4 of those 7 rated, so the most recent days fill in later. The dashed line marks where the written rating definitions start: the average restarts there, and levels before and after it don't compare. Shaded bands are context events; triangles are medication changes worked out from the dose log.
 - **Behavior:** entries per day, darker for higher intensity. A short mark on the baseline means the day was rated with nothing logged: a **real zero**, not a forgotten day.
 - **Wetting:** one dot per incident, filled by how changing went; **squares** happened at school.
 - **Wetting by week:** Monday–Sunday totals, split the same way, with "not seen" at school as its own **dotted** band. At school, "not seen" almost always means found out at pickup, so a heavy school week (or a school break) shows up as more (or less) dotted, not as a change in how she handles being changed. **Faded** weeks weren't fully logged, so a gap never reads as a dry week.

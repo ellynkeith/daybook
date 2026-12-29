@@ -242,6 +242,27 @@
     color: #fff;
   }
 
+  .rating-scale { display: flex; flex-direction: column; gap: 6px; }
+  .rating-scale button {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+    text-align: left;
+    border: 1px solid var(--line);
+    background: #fff;
+    padding: 8px 12px;
+    border-radius: 3px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.9rem;
+    line-height: 1.4;
+    color: var(--ink-soft);
+  }
+  .rating-scale button strong { color: var(--ink); margin-right: 4px; }
+  .rating-scale button.selected { background: var(--teal); border-color: var(--teal); color: #fff; }
+  .rating-scale button.selected strong { color: #fff; }
+  .rating-hint { margin: 6px 0; font-size: 0.85rem; line-height: 1.45; color: var(--ink-soft); }
+
   .submit-row { display: flex; justify-content: flex-end; align-items: center; gap: 16px; }
   button.primary {
     background: var(--teal);
@@ -653,20 +674,18 @@
         </div>
       </div>
       <div class="field">
-        <label>How was the day?</label>
-        <div class="chips">
-          <div class="chip" id="goodDayChip" role="button" aria-pressed="false">Had a good day</div>
+        <label id="dayRatingLabel">How was the day?</label>
+        <p class="rating-hint">Match the day to the words, not to how things have been lately. Torn between two? Pick the lower one.</p>
+        <div class="rating-scale" id="dayRatingPicker" role="group" aria-labelledby="dayRatingLabel">
+          <button type="button" data-value="5" aria-pressed="false"><b>5</b><span><strong>Easy</strong> Went along with ordinary requests, no blowups, and handled at least one frustrating thing well.</span></button>
+          <button type="button" data-value="4" aria-pressed="false"><b>4</b><span><strong>Good</strong> Some pushback or silliness, but a reminder or two settled it. Plans weren't affected.</span></button>
+          <button type="button" data-value="3" aria-pressed="false"><b>3</b><span><strong>Mixed</strong> One real blowup or standoff that needed an adult to step in. The rest of the day was fine.</span></button>
+          <button type="button" data-value="2" aria-pressed="false"><b>2</b><span><strong>Hard</strong> Two or more blowups, or one that involved hitting, had to be physically managed or derailed part of the day.</span></button>
+          <button type="button" data-value="1" aria-pressed="false"><b>1</b><span><strong>Very hard</strong> Trouble in most parts of the day, or someone wasn't safe.</span></button>
         </div>
-      </div>
-      <div class="field">
-        <label>Overall (optional, 1 = rough · 5 = great)</label>
-        <div class="intensity" id="dayRatingPicker">
-          <button type="button" data-value="1">1</button>
-          <button type="button" data-value="2">2</button>
-          <button type="button" data-value="3">3</button>
-          <button type="button" data-value="4">4</button>
-          <button type="button" data-value="5">5</button>
-        </div>
+        <p class="rating-hint">Hyper but still able to follow instructions and do what's needed can still be a 4 or 5. Too hyper to do basic tasks counts as derailing part of the day. Wetting doesn't count here; it's tracked below.</p>
+        <p class="rating-hint" id="goodDayNote" hidden>Checked in as a "good day" (counted as 4). Picking a rating replaces that.</p>
+        <p class="rating-hint" id="oldScaleNote" hidden>This day is from before these definitions (they start Dec 29, 2026), so it's charted with the old ratings.</p>
       </div>
       <div class="field">
         <label for="dayNotesInput">Comments on the day (optional)</label>
@@ -1190,7 +1209,6 @@ noAwakeningsBtn.addEventListener('click', () => {
   renderNoAwakenings();
 });
 nightAwakeningsInput.addEventListener('input', renderNoAwakenings);
-const goodDayChip = document.getElementById('goodDayChip');
 const dayRatingPicker = document.getElementById('dayRatingPicker');
 const dayNotesInput = document.getElementById('dayNotesInput');
 // A behavior entry is one incident; a summary of the whole day belongs in
@@ -1207,25 +1225,29 @@ document.getElementById('dayNotesLink').addEventListener('click', () => {
   dayNotesInput.focus({ preventScroll: true });
 });
 
-// ---- day-level outcome: "had a good day" marker + optional 1-5 rating ----
+// ---- day-level outcome: 1-5 rating, each value with a written definition ----
+// First day rated with the written definitions. Same date as
+// RATING_SCALE_SINCE in analysis/tracker_analysis/insights.py (a test checks).
+const RATING_SCALE_SINCE = '2026-12-29';
+// Older days can carry a "good day" check-in with no rating. The form no
+// longer offers it, but a save must not wipe it.
 let goodDay = false;
 let selectedDayRating = null;
 
-function renderGoodDayChip() {
-  goodDayChip.classList.toggle('selected', goodDay);
-  goodDayChip.setAttribute('aria-pressed', goodDay ? 'true' : 'false');
-}
-goodDayChip.addEventListener('click', () => { goodDay = !goodDay; renderGoodDayChip(); });
-
 function renderDayRating() {
   dayRatingPicker.querySelectorAll('button').forEach(b => {
-    b.classList.toggle('selected', parseInt(b.dataset.value, 10) === selectedDayRating);
+    const on = parseInt(b.dataset.value, 10) === selectedDayRating;
+    b.classList.toggle('selected', on);
+    b.setAttribute('aria-pressed', String(on));
   });
+  document.getElementById('goodDayNote').hidden = !(goodDay && selectedDayRating == null);
+  document.getElementById('oldScaleNote').hidden = !(dailyDateInput.value && dailyDateInput.value < RATING_SCALE_SINCE);
 }
 dayRatingPicker.querySelectorAll('button').forEach(btn => {
   btn.addEventListener('click', () => {
     const v = parseInt(btn.dataset.value, 10);
     selectedDayRating = (selectedDayRating === v) ? null : v;
+    if (selectedDayRating != null && selectedDayRating < 4) goodDay = false;   // no longer a "good day"
     renderDayRating();
   });
 });
@@ -1269,7 +1291,6 @@ function populateDailyFormForDate(dateStr) {
   nightAwakeningsInput.value = (log && log.night_awakenings != null) ? log.night_awakenings : '';
   renderNoAwakenings();
   goodDay = !!(log && log.good_day);
-  renderGoodDayChip();
   selectedDayRating = (log && log.day_rating != null) ? log.day_rating : null;
   renderDayRating();
   dayNotesInput.value = (log && log.day_notes) ? log.day_notes : '';
@@ -2226,7 +2247,7 @@ function openDailyFor(dateStr, key) {
   }
   const target = {
     sleep: wakeTimeInput, wake: wakeTimeInput, bed: bedtimeInput,
-    rating: goodDayChip, meds: document.querySelector('.medication-section'),
+    rating: dayRatingPicker, meds: document.querySelector('.medication-section'),
   }[key] || dailySection;
   if (target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
   if (target.focus && key !== 'meds' && key !== 'rating') target.focus({ preventScroll: true });
@@ -2632,22 +2653,26 @@ function renderEntries() {
           runCopy(copySources(srcDate), dateStr, sameBtn));
         stub.appendChild(sameBtn);
       }
-      const goodBtn = document.createElement('button');
-      goodBtn.type = 'button';
-      goodBtn.className = 'link-btn stub-action';
-      goodBtn.textContent = 'Had a good day';
-      goodBtn.addEventListener('click', async () => {
-        goodBtn.disabled = true;
-        await fetch(`${API}/daily`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ entry_date: dateStr, good_day: true })
+      // one-tap check-in for the better days; harder ones go through the form
+      for (const [value, text] of [[4, 'Good day (4)'], [5, 'Easy day (5)']]) {
+        const rateBtn = document.createElement('button');
+        rateBtn.type = 'button';
+        rateBtn.className = 'link-btn stub-action';
+        rateBtn.textContent = text;
+        rateBtn.title = dayRatingPicker.querySelector(`button[data-value="${value}"] span`).textContent;
+        rateBtn.addEventListener('click', async () => {
+          rateBtn.disabled = true;
+          await fetch(`${API}/daily`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ entry_date: dateStr, day_rating: value })
+          });
+          await loadDailyLogs();
+          if (dailyDateInput.value === dateStr) populateDailyFormForDate(dateStr);
+          renderEntries();
         });
-        await loadDailyLogs();
-        if (dailyDateInput.value === dateStr) populateDailyFormForDate(dateStr);
-        renderEntries();
-      });
-      stub.appendChild(goodBtn);
+        stub.appendChild(rateBtn);
+      }
       group.appendChild(stub);
     } else if (!groups[dateStr].length && !(dailyLog && dailyLog.good_day)) {
       const dayEmpty = document.createElement('div');
@@ -3519,6 +3544,15 @@ function renderInsights() {
     svgEl('line', { x1: x, x2: x, y1: top - 4, y2: top + plotH, stroke: 'var(--ink-soft)', 'stroke-width': 1, opacity: 0.55 }, svg);
     svgEl('path', { d: `M${x - 4} ${top - 10} L${x + 4} ${top - 10} L${x} ${top - 4} Z`, fill: 'var(--ink-soft)' }, svg);
   }
+  // where the written rating definitions start: levels on either side don't compare
+  const scaleIdx = phase.rating_scale_since > first ? idx[phase.rating_scale_since] : undefined;
+  if (scaleIdx !== undefined) {
+    const x = left + step * scaleIdx;
+    svgEl('line', { x1: x, x2: x, y1: top, y2: top + plotH, stroke: 'var(--ink-soft)', 'stroke-width': 1, 'stroke-dasharray': '4 3' }, svg);
+    const nearEdge = x > W - 110;
+    const t = svgEl('text', { x: x + (nearEdge ? -5 : 5), y: top + plotH - 4, 'text-anchor': nearEdge ? 'end' : 'start' }, svg);
+    t.textContent = 'new rating scale';
+  }
   // daily ratings (under the lines: the average is the story). Dots shrink
   // when months of days share a phone-width chart.
   const dotR = Math.max(1.75, Math.min(4, step / 2));
@@ -3532,6 +3566,7 @@ function renderInsights() {
     let dStr = '', pen = false;
     days.forEach((d, i) => {
       if (d[key] == null) { pen = false; return; }
+      if (i === scaleIdx) pen = false;   // don't join the two rating scales
       dStr += `${pen ? 'L' : 'M'}${xc(i).toFixed(1)} ${y(d[key]).toFixed(1)} `;
       pen = true;
     });
@@ -3732,6 +3767,7 @@ function renderInsights() {
   let note = `Based on ${s.rated_days} rated day${s.rated_days === 1 ? '' : 's'}` +
     (s.imputed_days ? ` and ${s.imputed_days} day${s.imputed_days === 1 ? '' : 's'} marked only "good day" (counted as 4; the gray line leaves them out).` : '.') +
     ` Each day's average covers the 3 days either side, and needs at least ${phase.min_days} of those 7 days rated, so the most recent days fill in as more days get rated.`;
+  if (scaleIdx !== undefined) note += ` Written rating definitions start ${fmtTick(phase.rating_scale_since)} (dashed line). The average restarts there; don't compare levels across it.`;
   if (ratedTotal < phase.min_days) note = `The average needs at least ${phase.min_days} rated days in a week. ` + note;
   if (s.excluded_days) {
     const reasons = [...new Set(phase.events.filter(e => e.exclude).map(e => e.description || e.category))].join('; ');

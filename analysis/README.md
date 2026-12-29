@@ -99,6 +99,7 @@ would produce, read with `load_tables`) and returns `insights.phase_line(result)
 - **Phase line**: centred 7-day mean of the day rating, needing at least 4 rated
   days in the window, with and without imputed good-day-only days (D02). Same
   definition as the notebook.
+  Averages restart at `RATING_SCALE_SINCE` (when written rating definitions began), so none mixes the two scales.
 - Context events and medication changes (M03) in the plotted range.
 - Days flagged by C02 are blanked (no rating, average, counts or sleep, including the night
   after the last one), kept on the calendar, and drawn as a hatched band.

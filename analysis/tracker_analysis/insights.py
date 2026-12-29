@@ -18,6 +18,12 @@ from .transform import Result
 WINDOW = 7
 MIN_DAYS = 4
 
+# First day rated with the written 1-5 definitions. Earlier ratings were made
+# by feel and drifted (the same number meant a harder day early on), so levels
+# don't compare across this date and no average is taken across it. The page
+# has the same date (static/index.html); tests/test_rating_scale.py checks.
+RATING_SCALE_SINCE = "2026-12-29"
+
 # Data sufficiency: days with a real rating (not a good-day check-in) AND the
 # previous night's sleep, counted within one medication regimen. About 60 is
 # where a day-level sleep/behavior comparison inside one regimen starts to be
@@ -49,7 +55,8 @@ def _round(v, n=2):
     return round(v, n) if isinstance(v, float) else v
 
 
-def phase_line(result: Result, partial_day: str | None = None, include_excluded: bool = False) -> dict:
+def phase_line(result: Result, partial_day: str | None = None, include_excluded: bool = False,
+               rating_scale_since: str | None = RATING_SCALE_SINCE) -> dict:
     """Daily ratings, the 7-day phase line, context events and med changes.
 
     partial_day: a day still in progress (the app passes today). Its counts are
@@ -60,6 +67,9 @@ def phase_line(result: Result, partial_day: str | None = None, include_excluded:
     are blanked by default -- treated like days with nothing logged, so the
     average neither uses them nor bridges across them. They stay on the
     calendar. True plots them like any other day (for a look at what's hidden).
+
+    rating_scale_since: averages restart on this date, so none mixes ratings
+    from before and after the definitions. None = one scale throughout.
     """
     D = result.tables["days"].copy()
     if "day_excluded" not in D:
@@ -70,8 +80,14 @@ def phase_line(result: Result, partial_day: str | None = None, include_excluded:
     for c in ("rating", "rating_filled"):
         D.loc[hide, c] = float("nan")
     D.loc[hide, "rating_imputed"] = False
-    mean_all = D["rating_filled"].rolling(WINDOW, center=True, min_periods=MIN_DAYS).mean()
-    mean_rated = D["rating"].rolling(WINDOW, center=True, min_periods=MIN_DAYS).mean()
+    new_scale = D["date"] >= rating_scale_since if rating_scale_since else pd.Series(False, index=D.index)
+
+    def centred_mean(col):
+        return D[col].groupby(new_scale).transform(
+            lambda s: s.rolling(WINDOW, center=True, min_periods=MIN_DAYS).mean())
+
+    mean_all = centred_mean("rating_filled")
+    mean_rated = centred_mean("rating")
     D["mean"] = mean_all
     D["mean_rated"] = mean_rated
     # Sleep shown on day D is the night BEFORE D (bedtime D-1 -> wake D), the
@@ -89,6 +105,7 @@ def phase_line(result: Result, partial_day: str | None = None, include_excluded:
     rated = D["rating_filled"].notna()
     out = {
         "window": WINDOW, "min_days": MIN_DAYS, "partial_day": partial_day,
+        "rating_scale_since": rating_scale_since,
         "days": [], "events": [], "med_changes": [],
         "include_excluded": include_excluded,
         "summary": {"rated_days": int(D["rating"].notna().sum()),
